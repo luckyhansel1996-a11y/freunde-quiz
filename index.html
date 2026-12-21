@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wie gut kennst du mich?</title>
+<style>
+:root{--bg:#0e0f14;--card:#1a1c26;--c2:#242736;--tx:#f2f3f8;--mute:#9a9fb5;--acc:#8b7bff;--acc2:#ff6bb5;--ok:#3ddc97;--bad:#ff5d6c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;justify-content:center;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);background:radial-gradient(circle at 20% 0%,#23204a,transparent 50%),radial-gradient(circle at 100% 100%,#3a1a36,transparent 45%),var(--bg);background-attachment:fixed}
+main{width:100%;max-width:460px;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:24px 0}
+.card{background:var(--card);border-radius:28px;padding:28px 22px;box-shadow:0 20px 50px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.06);animation:in .45s cubic-bezier(.2,.9,.3,1) both}
+@keyframes in{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}
+h1{font-size:27px;margin:0 0 8px;line-height:1.15}h2{font-size:22px;margin:0 0 18px;line-height:1.3}
+p{color:var(--mute);margin:0 0 20px;line-height:1.5}
+.emoji{font-size:54px;margin-bottom:10px}
+label{display:block;font-size:13px;color:var(--mute);margin:0 0 6px 4px}
+input{width:100%;padding:18px;border-radius:18px;border:2px solid transparent;background:var(--c2);color:var(--tx);font-size:16px;margin-bottom:16px;outline:none}
+input:focus{border-color:var(--acc)}
+button{font:inherit;color:var(--tx);cursor:pointer;border:0;width:100%;border-radius:20px;padding:18px 20px;font-size:18px;font-weight:600;transition:transform .15s,background .25s,opacity .25s}
+button:active{transform:scale(.96)}
+.main{background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 10px 28px rgba(139,123,255,.35)}
+.main:disabled{opacity:.4;box-shadow:none}
+.ghost{background:var(--c2);margin-top:12px}
+.opt{background:var(--c2);text-align:left;margin-bottom:12px;border:2px solid transparent;animation:in .4s both}
+.opt.sel{border-color:var(--acc);background:#2e2a55}.opt.ok{background:rgba(61,220,151,.18);border-color:var(--ok)}.opt.bad{background:rgba(255,93,108,.18);border-color:var(--bad)}.opt.lock{pointer-events:none}
+.bar{height:8px;border-radius:8px;background:var(--c2);margin-bottom:22px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .4s}
+.tag{font-size:13px;color:var(--acc);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.score{font-size:84px;font-weight:800;background:linear-gradient(135deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent;animation:pop .7s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+.quip{font-size:20px;font-weight:600;margin-bottom:8px}.center{text-align:center}
+.link{font-size:14px;color:var(--mute)}
+.rev{margin-top:14px;text-align:left}.rev[hidden]{display:none}
+.ri{background:var(--c2);border-radius:16px;padding:14px 16px;margin-bottom:10px;border-left:5px solid var(--mute);animation:in .35s both}
+.ri.hit{border-color:var(--ok)}.ri.miss{border-color:var(--bad)}
+.rq{font-weight:700;margin-bottom:6px;line-height:1.35}.ra{color:var(--mute);font-size:15px;line-height:1.5}
+.rb{display:inline-block;margin-top:8px;font-size:12px;font-weight:800;letter-spacing:.06em;padding:4px 10px;border-radius:10px}
+.hit .rb{background:rgba(61,220,151,.18);color:var(--ok)}.miss .rb{background:rgba(255,93,108,.18);color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{width:auto;padding:10px 16px;font-size:15px;border-radius:999px;background:var(--c2);color:var(--mute);border:2px solid transparent}
+.chip.on{color:var(--tx);border-color:var(--acc);background:#2e2a55}
+.share{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:16px;font-size:13px;color:var(--mute)}
+.share a,.share button{width:auto;padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600;background:transparent;color:var(--mute);border:1px solid rgba(255,255,255,.16);text-decoration:none;font-family:inherit;cursor:pointer}
+.shint{font-size:12px;color:var(--mute);opacity:.8;line-height:1.5;margin:10px 4px 0}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+/* ===== Server-Modus: Vercel-API + Supabase (Antworten bleiben auf dem Server) ===== */
+const API="/api";
+
+const RAW={
+Alltag:[
+"Sonntag|Was macht {A} am Sonntag am liebsten?|Ausschlafen;Wandern gehen;Serien-Marathon;Freunde treffen",
+"Wecker|Wie oft drückt {A} auf Schlummern?|Nie;Einmal;Fünfmal;Welcher Wecker?",
+"Duschen|Wann duscht {A} am liebsten?|Morgens;Abends;Mitten in der Nacht;Wenn nötig",
+"Pünktlich|Wie pünktlich ist {A}?|Immer zu früh;Auf die Minute;10 Min zu spät;Zeit ist relativ",
+"Fertigmachen|Wie lange braucht {A} zum Fertigmachen?|10 Minuten;30 Minuten;1 Stunde;Kommt eh zu spät",
+"Zimmer|Wie sieht {A}s Zimmer meistens aus?|Wie im Katalog;Kreatives Chaos;Stuhl voller Klamotten;Was für ein Zimmer?",
+"Wetter|Welches Wetter liebt {A}?|Sonne pur;Regen;Schnee;Egal, Hauptsache drin",
+"Unterwegs|Wie kommt {A} am liebsten voran?|Rad;Auto;Bahn;Zu Fuß",
+"Schlaf|Wie schläft {A} am besten?|Seitlich;Auf dem Bauch;Auf dem Sofa;Überall",
+"Einkaufen|Wie shoppt {A}?|Mit Liste;Spontan;Nur online;Gar nicht gern",
+"Putzen|Wann putzt {A}?|Jeden Tag;Samstags;Bei Besuch;Wenn es sein muss",
+"Urlaub|Wo würde {A} am liebsten Urlaub machen?|Strand;Berge;Großstadt;Camping",
+"Nervt|Was nervt {A} am meisten?|Unpünktlichkeit;Lärm;Früh aufstehen;Langsames WLAN",
+"Wochenende|Wie startet {A} ins Wochenende?|Party;Couch;Sport;Aufräumen"],
+Essen:[
+"Lieferdienst|Was bestellt {A} beim Lieferdienst?|Pizza;Burger;Sushi;Döner",
+"Frühstück|Was frühstückt {A}?|Müsli;Brötchen;Nur Kaffee;Gar nichts",
+"Süßkram|Welche Süßigkeit geht bei {A} immer?|Schokolade;Gummibärchen;Eis;Kuchen",
+"Kochen|Wie gut kocht {A}?|Sterneküche;Nudeln mit Soße;Mikrowelle;Lieferdienst",
+"Getränk|Was bestellt {A} am ehesten?|Kaffee;Bier oder Wein;Cola;Wasser oder Tee",
+"Schärfe|Wie scharf isst {A}?|Gar nicht;Mild;Scharf;Teufelsschärfe",
+"Pizza|Welcher Belag gehört auf {A}s Pizza?|Salami;Ananas;Pilze;Nur Käse",
+"Eis|Welche Eissorte nimmt {A}?|Schoko;Vanille;Erdbeere;Pistazie",
+"Nachtsnack|Was knabbert {A} nachts?|Chips;Obst;Kekse;Nichts",
+"Restaurant|Was bestellt {A} im Restaurant?|Immer das Gleiche;Das Tagesgericht;Das Teuerste;Was der andere hat",
+"Kaffee|Wie trinkt {A} Kaffee?|Schwarz;Mit Milch;Latte Macchiato;Gar nicht",
+"Fastfood|Was schmeckt {A} bei Fastfood?|Pommes;Burger;Nuggets;Milchshake"],
+Handy:[
+"WhatsApp|Wie antwortet {A} auf WhatsApp?|Sofort;Nach Stunden;Nur mit Daumen;Sprachnachricht",
+"Akku|Wie voll ist {A}s Handy-Akku meistens?|Unter 10 %;Immer voll;Powerbank dabei;Bis schwarz",
+"Bildschirmzeit|Wie hoch ist {A}s Bildschirmzeit?|Unter 2 Std;4 Stunden;8 Stunden;Besser nicht schauen",
+"Selfies|Wie viele Selfies macht {A}?|Nie;Selten;Oft;Ständig",
+"Ton|Wie ist {A}s Handy eingestellt?|Laut;Vibration;Stumm;Nicht stören",
+"Screenshots|Was screenshotet {A} am meisten?|Memes;Chats;Rezepte;Alles",
+"Galerie|Was ist in {A}s Galerie am häufigsten?|Essen;Haustier;Selfies;Screenshots",
+"Apps|Welche App öffnet {A} zuerst?|Instagram;TikTok;WhatsApp;YouTube",
+"Schreibstil|Wie schreibt {A}?|Kurze Sätze;Romane;Nur Emojis;Sprachnachrichten",
+"Klingelton|Was hat {A} als Klingelton?|Standard;Ein Lied;Lustigen Sound;Gar nichts",
+"Offline|Wie lange hält {A} ohne Handy durch?|Kein Problem;Eine Stunde;Ein paar Minuten;Panik",
+"Chats|Wie viele ungelesene Chats hat {A}?|Keine;Ein paar;Dutzende;Hunderte"],
+Party:[
+"Party|Wo findet man {A} auf einer Party?|Auf der Tanzfläche;Am Buffet;Im Deep Talk;Heimlich am Handy",
+"Heimgehen|Wann geht {A} von der Party heim?|Als Erste;Um Mitternacht;Als Letzte;Gar nicht",
+"Tanzen|Wie tanzt {A}?|Wie ein Profi;Mit Gefühl;Mit Peinlichkeit;Gar nicht",
+"Karaoke|Was singt {A} beim Karaoke?|Schlager;Pop;Rock;Niemals Karaoke",
+"Spiele|Welches Partyspiel mag {A}?|Karten;Brettspiel;Trinkspiel;Keins",
+"Outfit|Wie kommt {A} zur Party?|Aufgestylt;Normal;Im Schlafanzug;Zu spät",
+"Gastgeber|Wie ist {A} als Gastgeber?|Perfekt vorbereitet;Spontan;Bestellt Pizza;Lieber Gast",
+"Playlist|Welche Musik legt {A} auf?|Pop;Rap;Techno;Schlager",
+"Fairplay|Was macht {A} bei Spielen?|Gewinnen um jeden Preis;Spaß haben;Schummeln;Zuschauen",
+"Ausdauer|Wie lange feiert {A}?|Bis 22 Uhr;Bis Mitternacht;Bis zum Morgen;Bis zum Frühstück",
+"Kater|Was hilft {A} gegen Kater?|Wasser;Fettiges Essen;Schlaf;Gar nichts",
+"Wetten|Worauf wettet {A}?|Sport;Quatsch;Alles;Nie wetten"],
+Liebe:[
+"Date|Wo geht {A} zum ersten Date?|Restaurant;Kino;Spaziergang;Bar",
+"Flirten|Wie flirtet {A}?|Mit Witzen;Mit Blicken;Mit Nachrichten;Gar nicht",
+"Romantik|Was ist {A}s Idee von Romantik?|Kerzenlicht;Überraschung;Netflix;Pizza teilen",
+"Eifersucht|Wie eifersüchtig ist {A}?|Gar nicht;Ein bisschen;Ziemlich;Sehr",
+"Geschenk|Welches Geschenk wünscht sich {A}?|Gutschein;Selbstgemachtes;Erlebnis;Geld",
+"Beziehung|Was ist {A} in einer Beziehung wichtig?|Vertrauen;Humor;Zeit;Küssen",
+"Exen|Wie redet {A} über Ex-Partner?|Gar nicht;Nett;Lästernd;Mit Humor",
+"Kuscheln|Wie kuschelt {A}?|Gern;Nur kurz;Nie;Immer",
+"Liebeskummer|Welchen Film schaut {A} bei Liebeskummer?|Komödie;Drama;Horror;Keinen",
+"Hochzeit|Wie sieht {A}s Hochzeit aus?|Groß;Klein;In Las Vegas;Gar keine",
+"Komplimente|Wie reagiert {A} auf Komplimente?|Freut sich;Wird rot;Macht Witze;Glaubt es nicht",
+"Streit|Was macht {A} bei Streit?|Schweigt;Diskutiert endlos;Macht Witze;Haut ab"],
+Job:[
+"Arbeit|Wie ist {A} bei der Arbeit?|Streber;Entspannt;Chaotisch;Im Home Office",
+"Meeting|Was macht {A} im Meeting?|Mitschreiben;Reden;Zeichnen;Schlafen",
+"Pausen|Wie viele Kaffeepausen macht {A}?|Keine;Eine;Drei;Fünf",
+"Chef|Wie sieht {A} den Chef?|Mit Respekt;Mit Humor;Mit Angst;Mit Genervtheit",
+"Montag|Wie geht {A} in den Montag?|Motiviert;Mit Kaffee;Mit Seufzer;Mit Krankmeldung",
+"Traumjob|Was wäre {A} gern?|Chef;Selbstständig;Künstler;Millionär",
+"Motivation|Wofür arbeitet {A}?|Geld;Spaß;Ruhm;Urlaub",
+"Mails|Wie schreibt {A} Mails?|Formell;Locker;Mit Emojis;Lieber telefonieren",
+"Feierabend|Was macht {A} nach Feierabend?|Sofa;Sport;Freunde;Weiterarbeiten",
+"Schreibtisch|Wie ist {A}s Schreibtisch?|Aufgeräumt;Kreativ;Voller Kaffeetassen;Alles digital",
+"Urlaubstage|Wofür nimmt {A} Urlaub?|Reisen;Ausschlafen;Familie;Nichts tun",
+"Kollegen|Was ist {A} im Büro?|Der Witzbold;Der Ruhige;Der Planer;Der Kaffeekoch"],
+Charakter:[
+"Stärke|Was ist {A}s größte Stärke?|Humor;Ehrlichkeit;Geduld;Spontanität",
+"Schwäche|Was ist {A}s größte Schwäche?|Ungeduld;Chaos;Sturheit;Naschen",
+"Zugeben|Was gibt {A} am schwersten zu?|Ich lag falsch;Ich bin müde;Ich hab Angst;Ich hab gegoogelt",
+"Angst|Wovor gruselt sich {A}?|Spinnen;Höhe;Dunkelheit;Montag",
+"Planen|Wie plant {A}?|Alles genau;Ungefähr;Spontan;Gar nicht",
+"Gefühle|Wie zeigt {A} Gefühle?|Offen;Heimlich;Mit Humor;Mit Essen",
+"Tier|Welches Tier ist {A}?|Faultier;Katze;Hund;Eule",
+"Typ|Was ist {A} eher?|Frühaufsteher;Nachteule;Mittagsmensch;Nickerchen-Profi",
+"Lachen|Wie lacht {A}?|Laut;Leise;Schnaufend;Gar nicht",
+"Mut|Was traut sich {A}?|Bungee;Karaoke;Allein reisen;Nichts davon",
+"Ordnung|Wie ordentlich ist {A}?|Penibel;Normal;Chaotisch;Hilfe!",
+"Glaube|Woran glaubt {A}?|Schicksal;Zufall;Sterne;Nur an Pizza"],
+Quatsch:[
+"Superkraft|Welche Superkraft hätte {A} gern?|Fliegen;Gedanken lesen;Unsichtbarkeit;Zeit anhalten",
+"Insel|Was nimmt {A} auf die einsame Insel mit?|Handy;Essen;Ein Buch;Beste Freunde",
+"Lotto|Was macht {A} mit einem Lottogewinn?|Reisen;Haus kaufen;Alles verschenken;Sofort kündigen",
+"Zombies|Wie überlebt {A} den Zombie-Angriff?|Verstecken;Kämpfen;Weglaufen;Gar nicht",
+"Lieblingsfilm|Welchen Film schaut {A} immer wieder?|Komödie;Horror;Action;Zeichentrick",
+"Talent|Was kann {A} am schlechtesten?|Singen;Tanzen;Lügen;Pünktlich sein",
+"Zeitreise|Wohin reist {A} in der Zeit?|Zu den Dinos;Ins Mittelalter;In die Zukunft;Zu gestern",
+"Farbe|Welche Farbe passt zu {A}?|Blau;Rot;Schwarz;Bunt",
+"Sport|Welche Sportart passt zu {A}?|Fußball;Joggen;Yoga;Couch-Sport",
+"Dusche|Was hört {A} unter der Dusche?|Pop;Rap;Rock;Gar nichts",
+"Haustier|Welches Haustier hätte {A}?|Hund;Katze;Fisch;Gar keins",
+"Geldausgeben|Wofür gibt {A} zu viel Geld aus?|Essen gehen;Klamotten;Technik;Online-Kleinkram",
+"Notlüge|Welche Notlüge nutzt {A}?|Bin gleich da;Akku leer;Hab nichts gesehen;Wollte gerade anrufen",
+"Spitzname|Was wäre {A}s Spitzname?|Chaot;Schatz;Boss;Held"]
+};
+const CATS=Object.keys(RAW),POOL=[];
+CATS.forEach(c=>RAW[c].forEach(r=>{const[t,q,o]=r.split("|");POOL.push({c,t,q,o:o.split(";")})}));
+let Q=[];
+const setQ=ids=>{if(!Array.isArray(ids)||!ids.length||ids.some(i=>!POOL[i]))throw new Error("Link enthält keine gültige Fragenliste (alter Link?)");Q=ids.map(i=>POOL[i])};
+const pickIds=(sel,n)=>{const a=[];POOL.forEach((p,i)=>sel.has(p.c)&&a.push(i));for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)};
+const QUIPS=[["Fremde im Zug 🚆","Habt ihr euch heute zum ersten Mal getroffen?","FREMDE IM ZUG"],["Ihr kennt euch kaum 😬","Zeit für einen gemeinsamen Kaffee.","KAUM BEKANNT"],["Gute Bekannte 🙂","Da ist noch Luft nach oben.","GUTE BEKANNTE"],["Ziemlich vertraut 😎","Ihr wisst schon einiges voneinander.","VERTRAUTES DUO"],["Beste Freunde 🔥","Fast perfekt – ein eingespieltes Team!","BESTE FREUNDE"],["Seelenverwandte 💜","Volle Punktzahl! Ihr denkt wie ein Gehirn.","SEELENVERWANDTE"]];
+const tier=sc=>Math.round(sc/Q.length*5);
+const app=document.getElementById('app');
+const $=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const show=c=>{app.innerHTML="";app.append(c);scrollTo(0,0)};
+const note=(t,x)=>{const c=$("div","card center");c.append($("h1","",t),$("p","",x||""));show(c)};
+
+/* URL-Modus: Antworten nur als gesalzene Hashes im Link (verschleiert, nicht kryptografisch sicher) */
+const H=s=>{let a=3735928559,b=1103547991;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
+const enc=o=>{let b="";new TextEncoder().encode(JSON.stringify(o)).forEach(x=>b+=String.fromCharCode(x));return btoa(b).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
+const dec=s=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))));
+const why=e=>e&&e.message?(e.name||"Error")+": "+e.message:String(e);
+const post=async(p,b)=>{const r=await fetch(API+p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});if(!r.ok){let m="";try{m=(await r.json()).error}catch(e){}throw new Error("Server antwortete mit HTTP "+r.status+(m?" ("+m+")":"")+" auf "+API+p)}return r.json()};
+
+async function createLink(subject,guesser,answers,counter,ids){
+ const base=location.href.split("#")[0];
+ if(API){const r=await post("/quiz",{subject,guesser,answers,counter,ids});return base+"#id="+r.id}
+ const t=Math.random().toString(36).slice(2,8);
+ return base+"#q="+enc({s:subject,g:guesser,t,c:counter?1:0,p:ids,h:answers.map((k,q)=>H(t+q+k))});
+}
+
+function qCard(i,tag,subject,onPick){
+ const c=$("div","card"),bar=$("div","bar"),f=$("i");f.style.width=i/Q.length*100+"%";bar.append(f);
+ c.append(bar,$("div","tag",tag+" · Frage "+(i+1)+"/"+Q.length),$("h2","",Q[i].q.replace(/\{A\}/g,subject)));
+ Q[i].o.forEach((t,k)=>{const o=$("button","opt",t);o.style.animationDelay=k*70+"ms";o.onclick=()=>onPick(k,o,c);c.append(o)});
+ requestAnimationFrame(()=>f.style.width=(i+1)/Q.length*100+"%");show(c);
+}
+
+/* Rolle A: beantwortet Fragen über sich selbst */
+function start(){
+ const c=$("div","card");c.append($("div","emoji","🎯"),$("h1","","Wie gut kennst du mich?"),$("p","","Beantworte Fragen über dich – dein Freund bekommt einen Link und muss raten."),$("label","","Dein Name"));
+ const a=$("input");a.maxLength=20;a.placeholder="z. B. Mia";const b=$("input");b.maxLength=20;b.placeholder="z. B. Jonas";
+ const go=$("button","main","Los geht's");go.disabled=true;a.oninput=b.oninput=()=>go.disabled=!(a.value.trim()&&b.value.trim());
+ go.onclick=()=>catScreen(a.value.trim(),b.value.trim());
+ c.append(a,$("label","","Name deines Freundes / deiner Freundin"),b,go);show(c);
+}
+function catScreen(A,B){
+ const sel=new Set(CATS);let n=10;
+ const c=$("div","card");c.append($("div","emoji","🎲"),$("h1","","Worüber soll gefragt werden?"),$("p","","Wähle Kategorien und Anzahl – die Fragen werden zufällig gemischt."),$("label","","Kategorien"));
+ const ch=$("div","chips"),cn=$("div","chips"),go=$("button","main","Weiter");
+ CATS.forEach(k=>{const b=$("button","chip on",k);b.onclick=()=>{sel.has(k)?sel.delete(k):sel.add(k);b.classList.toggle("on");go.disabled=!sel.size};ch.append(b)});
+ [5,10,15].forEach(v=>{const b=$("button","chip"+(v===n?" on":""),v+" Fragen");b.onclick=()=>{n=v;[...cn.children].forEach(x=>x.classList.toggle("on",x===b))};cn.append(b)});
+ go.onclick=()=>selfAsk(A,B,false,pickIds(sel,n));
+ c.append(ch,$("label","","Anzahl"),cn,go);show(c);
+}
+function selfAsk(subject,guesser,counter,ids){
+ setQ(ids);const ans=[];let i=0;
+ (function n(){qCard(i,subject+" antwortet",subject,(k,o,c)=>{c.querySelectorAll(".opt").forEach(x=>x.classList.add("lock"));o.classList.add("sel");ans[i]=k;setTimeout(()=>{i++;i<Q.length?n():done()},350)})})();
+ async function done(){note("Einen Moment …");try{linkScreen(await createLink(subject,guesser,ans,counter,ids),subject,guesser)}catch(e){console.error(e);note("Link konnte nicht erstellt werden",why(e))}}
+}
+function linkScreen(link,subject,guesser){
+ const c=$("div","card center");c.append($("div","emoji","🔗"),$("h1","","Link für "+guesser),$("p","","Schick ihn "+guesser+" – die Fragen sind für "+guesser+" sichtbar, deine Antworten nicht."));
+ const i=$("input");i.value=link;i.readOnly=true;i.onfocus=()=>i.select();
+ const cp=$("button","main","Link kopieren");
+ cp.onclick=async()=>{try{await navigator.clipboard.writeText(link)}catch(e){i.select();document.execCommand("copy")}cp.textContent="Kopiert ✓";setTimeout(()=>cp.textContent="Link kopieren",1800)};
+ c.append(i,cp);
+ if(navigator.share){const s=$("button","ghost","Teilen …");s.onclick=()=>navigator.share({title:"Wie gut kennst du "+subject+"?",url:link}).catch(()=>{});c.append(s)}
+ show(c);
+}
+
+/* Rolle B: rät */
+function intro(m){
+ const c=$("div","card center");c.append($("div","emoji","🕵️"),$("h1","","Hi "+m.guesser+"!"),$("p","",m.subject+" hat "+Q.length+" Fragen über sich beantwortet. Wie gut kennst du "+m.subject+"?"));
+ const b=$("button","main","Los geht's");b.onclick=()=>play(m);c.append(b);show(c);
+}
+function play(m){
+ let i=0,sc=0;const log=[];
+ (function n(){qCard(i,m.guesser+" rät",m.subject,async(k,o,c)=>{
+  const os=[...c.querySelectorAll(".opt")];os.forEach(x=>x.classList.add("lock"));o.classList.add("sel");
+  let r;try{r=await m.check(i,k)}catch(e){return note("Fehler","Verbindung zum Server fehlgeschlagen.")}
+  o.classList.remove("sel");log[i]={k,r};if(k===r){sc++;o.classList.add("ok")}else{o.classList.add("bad");os[r].classList.add("ok")}
+  setTimeout(()=>{i++;i<Q.length?n():result(m,sc,log)},1000)})})();
+}
+function result(m,sc,log){
+ const q=QUIPS[tier(sc)],c=$("div","card center");
+ c.append($("div","tag",m.subject+" & "+m.guesser),$("div","score",sc+"/"+Q.length),$("div","quip",q[0]),$("p","",q[1]));
+ if(!m.counter){const g=$("button","main","Gegen-Quiz für "+m.subject+" erstellen");g.onclick=()=>selfAsk(m.guesser,m.subject,true,m.ids);c.append(g)}
+ const s=$("button","ghost","Als Bild speichern");s.onclick=()=>saveImg(m,sc,log);c.append(s);
+ const shT=m.subject+" & "+m.guesser+": "+sc+"/"+Q.length+" ("+Math.round(sc/Q.length*100)+" %) – "+q[2]+"! Kannst du das schlagen?",shU=/^https?:/.test(location.protocol)?location.href.split("#")[0]:"";
+ const sh=$("div","share");sh.append($("span","","Teilen in:"));
+ const xa=$("a","","X");xa.href="https://twitter.com/intent/tweet?text="+encodeURIComponent(shT)+(shU?"&url="+encodeURIComponent(shU):"");xa.target="_blank";xa.rel="noopener";sh.append(xa);
+ if(navigator.share){const w=$("button","","Teilen …");w.onclick=()=>navigator.share(shU?{title:"Wie gut kennst du mich?",text:shT,url:shU}:{title:"Wie gut kennst du mich?",text:shT}).catch(()=>{});sh.append(w)}
+ c.append(sh,$("div","shint","Instagram & TikTok: Tippe zuerst auf „Als Bild speichern“ – das PNG wird auf dein Gerät geladen. Danach in der App eine neue Story erstellen und das Bild aus der Galerie wählen."));
+ const rv=$("button","ghost","Auswertung ausblenden ▴"),ls=$("div","rev");
+ log.forEach((e,i)=>{const ok=e.k===e.r,it=$("div","ri "+(ok?"hit":"miss"));it.style.animationDelay=i*40+"ms";
+  it.append($("div","rq",(i+1)+". "+Q[i].q.replace(/\{A\}/g,m.subject)),$("div","ra","Echte Antwort: "+Q[i].o[e.r]),$("div","ra",m.guesser+" tippte: "+Q[i].o[e.k]),$("span","rb",ok?"✓ TREFFER":"✗ FALSCH"));ls.append(it)});
+ rv.onclick=()=>{ls.hidden=!ls.hidden;rv.textContent=ls.hidden?"Auswertung anzeigen ▾":"Auswertung ausblenden ▴"};
+ c.append(rv,ls);show(c);
+}
+function wrap(x,t,px,y,w,lh){let l="";for(const s of t.split(" ")){const u=l?l+" "+s:s;if(x.measureText(u).width>w&&l){x.fillText(l,px,y);l=s;y+=lh}else l=u}x.fillText(l,px,y);return y+lh}
+function saveImg(m,sc,log){
+ const W=1080,HH=1920,cv=document.createElement("canvas");cv.width=W;cv.height=HH;const x=cv.getContext("2d");
+ const F=n=>n+"px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif";
+ const T=QUIPS[tier(sc)],pct=Math.round(sc/Q.length*100);
+ const fit=(t,w,n,wt)=>{x.font=wt+" "+F(n);while(x.measureText(t).width>w&&n>24){n-=2;x.font=wt+" "+F(n)}return n};
+ const glow=(c,b)=>{x.shadowColor=c;x.shadowBlur=b};
+ // Hintergrund
+ let g=x.createLinearGradient(0,0,W,HH);g.addColorStop(0,"#3b1bff");g.addColorStop(.45,"#c61bff");g.addColorStop(.75,"#ff2f7e");g.addColorStop(1,"#ff9a1f");x.fillStyle=g;x.fillRect(0,0,W,HH);
+ [[950,260,560,"rgba(0,229,255,.5)"],[60,1560,640,"rgba(255,225,77,.4)"]].forEach(([a,b,r,c])=>{const rg=x.createRadialGradient(a,b,0,a,b,r);rg.addColorStop(0,c);rg.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=rg;x.fillRect(0,0,W,HH)});
+ x.save();x.globalAlpha=.08;x.fillStyle="#fff";for(let i=0;i<16;i++){x.beginPath();x.moveTo(i*140,0);x.lineTo(i*140+60,0);x.lineTo(i*140+60-960,HH);x.lineTo(i*140-960,HH);x.fill()}x.restore();
+ // Rahmen
+ x.save();glow("#00e5ff",60);x.strokeStyle="#fff";x.lineWidth=14;x.beginPath();x.roundRect(48,48,W-96,HH-96,80);x.stroke();
+ glow("#fff",20);x.strokeStyle="#00e5ff";x.lineWidth=5;x.beginPath();x.roundRect(76,76,W-152,HH-152,62);x.stroke();x.restore();
+ // Geometrie-Akzente
+ x.save();glow("rgba(0,0,0,.35)",14);x.strokeStyle="#ffe14d";x.lineWidth=18;x.beginPath();x.arc(930,200,54,0,7);x.stroke();
+ x.fillStyle="#00e5ff";x.beginPath();x.moveTo(140,1010);x.lineTo(215,1140);x.lineTo(65,1140);x.closePath();x.fill();x.restore();
+ x.textAlign="center";
+ x.fillStyle="#fff";x.font="800 "+F(50);if("letterSpacing" in x)x.letterSpacing="6px";x.fillText("WIE GUT KENNST DU MICH?",540,260,900);if("letterSpacing" in x)x.letterSpacing="0px";
+ // Namen
+ const n1=m.subject.toUpperCase(),n2=m.guesser.toUpperCase();
+ x.save();glow("rgba(0,0,0,.45)",24);x.fillStyle="#fff";
+ x.font="900 "+F(fit(n1,880,140,900));x.fillText(n1,540,410);
+ x.fillStyle="#ffe14d";x.font="900 "+F(76);x.fillText("&",540,495);
+ x.fillStyle="#fff";x.font="900 "+F(fit(n2,880,140,900));x.fillText(n2,540,625);x.restore();
+ // Rang-Badge
+ x.save();x.translate(540,775);x.rotate(-.05);glow("rgba(0,0,0,.5)",30);
+ x.fillStyle="#ffe14d";x.beginPath();x.roundRect(-440,-72,880,144,36);x.fill();glow("transparent",0);
+ x.strokeStyle="#1b0a4d";x.lineWidth=8;x.beginPath();x.roundRect(-420,-56,840,112,26);x.stroke();
+ x.fillStyle="#1b0a4d";x.font="900 "+F(fit(T[2],780,82,900));x.fillText(T[2],0,28);x.restore();
+ // Riesige Punktzahl + Prozent
+ const sT=sc+"/"+Q.length;x.save();glow("#00e5ff",70);x.fillStyle="#fff";x.font="900 "+F(fit(sT,900,340,900));x.fillText(sT,540,1125);x.restore();
+ const pT=pct+"%";x.save();glow("rgba(0,0,0,.4)",24);x.fillStyle="#ffe14d";x.font="900 "+F(fit(pT,600,190,900));x.fillText(pT,540,1290);x.restore();
+ // Highlights: je 1 Treffer, 1 Fehler
+ const hits=[],miss=[];log.forEach((e,i)=>(e.k===e.r?hits:miss).push(i));
+ const pick=a=>a[Math.floor(Math.random()*a.length)];
+ const bar=(y,col,tc,t)=>{x.save();glow("rgba(0,0,0,.4)",20);x.fillStyle=col;x.beginPath();x.roundRect(100,y,880,92,46);x.fill();x.restore();x.fillStyle=tc;x.font="800 "+F(fit(t,800,40,800));x.fillText(t,540,y+60)};
+ const hi=hits.length?pick(hits):-1,mi=miss.length?pick(miss):-1;
+ bar(1360,"#2bd98a","#052b1a",hi>=0?"TREFFER · "+Q[hi].t+": "+Q[hi].o[log[hi].r]:"KEIN EINZIGER TREFFER");
+ bar(1470,"#ff3d5a","#fff",mi>=0?"DANEBEN · "+Q[mi].t+": "+Q[mi].o[log[mi].r]+" statt "+Q[mi].o[log[mi].k]:"KEIN EINZIGER FEHLER");
+ // Footer mit Domain
+ const url=location.host||"wie-gut-kennst-du-mich";
+ x.font="700 "+F(40);const ft="Spiel mit: "+url,fw=Math.min(x.measureText(ft).width+80,880);
+ x.fillStyle="rgba(20,8,60,.55)";x.beginPath();x.roundRect(540-fw/2,1595,fw,82,41);x.fill();
+ x.fillStyle="#fff";x.font="700 "+F(fit(ft,fw-60,40,700));x.fillText(ft,540,1650);
+ cv.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="quiz-ergebnis.png";document.body.append(a);a.click();a.remove()},"image/png");
+}
+
+/* Start: Rolle anhand des Links bestimmen */
+(async function boot(){
+ const h=location.hash.slice(1);
+ try{
+  if(h.startsWith("q=")){const d=dec(h.slice(2));setQ(d.p);
+   intro({subject:d.s,guesser:d.g,counter:!!d.c,ids:d.p,check:async(q,k)=>[0,1,2,3].find(j=>H(d.t+q+j)===d.h[q])})}
+  else if(h.startsWith("id=")&&API){const id=h.slice(3),r=await fetch(API+"/quiz?id="+encodeURIComponent(id)).then(r=>{if(!r.ok)throw new Error("Quiz nicht gefunden (HTTP "+r.status+")");return r.json()});
+   setQ(r.ids);intro({subject:r.subject,guesser:r.guesser,counter:r.counter,ids:r.ids,check:async(q,k)=>(await post("/guess",{id,q,k})).correct})}
+  else start();
+ }catch(e){console.error(e);note("Link ungültig","Dieser Quiz-Link funktioniert nicht: "+why(e))}
+})();
+onhashchange=()=>location.reload();
+</script>
+</body>
+</html>
